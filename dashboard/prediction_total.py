@@ -17,11 +17,12 @@ from ultralytics import YOLO
 PROJECT_DIR = Path(r"D:\S5\Projet_d_expertise\projet").resolve()
 MODULE2_PATH = PROJECT_DIR / "src" / "module2_yolo_inspector.py"
 MODELS_DIR = PROJECT_DIR / "models"
+DATA_CSV_PATH = PROJECT_DIR / "data" / "processed" / "dataset_cablage_hybride.csv"
 
 MODEL_SEG_PATH = MODELS_DIR / "01_detection_et_segmentation_paliers" / "best_ep100.pt"
 MODEL_OBB_PATH = MODELS_DIR / "03_orientation_des_composants_paliers" / "best_ep100.pt"
 RF_SERTISSAGE_PATH = MODELS_DIR / "rf_sertissage.joblib"
-RF_GLOBAL_PATH = MODELS_DIR / "rf_global_quality.joblib"
+GLOBAL_MODEL_PATH = MODELS_DIR / "global_regression_logistique.joblib"
 
 if not MODULE2_PATH.exists():
     raise FileNotFoundError(f"Fichier introuvable : {MODULE2_PATH}")
@@ -39,12 +40,25 @@ TOL_ANGLE_DEG = 10.0
 TOL_LENGTH_RATIO = 0.15
 MAX_MATCH_DIST_PX = 100.0
 
-SHIFTS = ["Matin", "Après-midi", "Nuit"]
-OPERATORS = [f"OP-{i}" for i in range(101, 116)]
+SHIFTS = ["Matin", "Apres-Midi", "Nuit"]
+OPERATORS = [f"OP-{i:02d}" for i in range(1, 21)]
+DEFAULT_HARNESS_REFS = ["REF-A100", "REF-B200", "REF-C300", "REF-D400"]
+
+
+def _load_harness_references() -> list[str]:
+    if DATA_CSV_PATH.exists():
+        try:
+            df_refs = pd.read_csv(DATA_CSV_PATH, usecols=["Harness_Reference_RD"])
+            refs = sorted(df_refs["Harness_Reference_RD"].dropna().astype(str).unique().tolist())
+            if refs:
+                return refs
+        except Exception:
+            pass
+    return DEFAULT_HARNESS_REFS
 
 
 # =========================================================================
-# 2. COURBE DE SERTISSAGE (MODE Auto_AI_Model) -> RANDOM FOREST SERTISSAGE
+# 2. COURBE DE SERTISSAGE (Automatique_Presse) -> RANDOM FOREST SERTISSAGE
 # =========================================================================
 def extract_crimp_curve_features(courbe_tableau: list[float] | np.ndarray) -> dict:
     arr = np.asarray(courbe_tableau, dtype=np.float64).flatten()
@@ -89,7 +103,7 @@ def predict_crimping_status_rf(
 
 
 # =========================================================================
-# 3. ANALYSE DE L'ASSEMBLAGE (MODULES 1 À 5) -> Assembly_Conformity_Status
+# 3. ANALYSE DE L'ASSEMBLAGE (VISION IA) -> final_assembly_rd_status
 # =========================================================================
 def normalize_angle_deg(angle_deg: float) -> float:
     while angle_deg > 90.0:
@@ -284,7 +298,7 @@ def analyze_assembly_images(
     assembly_status = 1 if len(defauts) == 0 else 0
 
     return {
-        "assembly_conformity_status": assembly_status,
+        "final_assembly_rd_status": assembly_status,
         "defauts": defauts,
         "ref_data": ref_data,
         "test_data": test_data,
@@ -300,33 +314,18 @@ def analyze_assembly_images(
 
 
 # =========================================================================
-# 4. MODÈLES RANDOM FOREST (SERTISSAGE & MODÈLE PÈRE SUPERVISEUR)
+# 4. CHARGEMENT DES MODÈLES (SERTISSAGE RF & PIPELINE GLOBAL LOGREG)
 # =========================================================================
-def load_rf_models():
-    rf_sert = joblib.load(RF_SERTISSAGE_PATH) if RF_SERTISSAGE_PATH.exists() else RandomForestClassifier(
-        n_estimators=200, random_state=42, class_weight="balanced"
+def load_models():
+    rf_sert = (
+        joblib.load(RF_SERTISSAGE_PATH)
+        if RF_SERTISSAGE_PATH.exists()
+        else RandomForestClassifier(n_estimators=200, random_state=42, class_weight="balanced")
     )
-    rf_parent = joblib.load(RF_GLOBAL_PATH) if RF_GLOBAL_PATH.exists() else RandomForestClassifier(
-        n_estimators=300, random_state=42, class_weight="balanced"
-    )
-    return rf_sert, rf_parent
+    global_model = joblib.load(GLOBAL_MODEL_PATH) if GLOBAL_MODEL_PATH.exists() else None
+    return rf_sert, global_model
 
 
-def build_parent_feature_row(row_dict: dict, rf_parent: RandomForestClassifier) -> pd.DataFrame:
-    df = pd.DataFrame([row_dict])
-    if hasattr(rf_parent, "feature_names_in_"):
-        expected_cols = list(rf_parent.feature_names_in_)
-        encoded = pd.get_dummies(df, dtype=float)
-        for col in expected_cols:
-            if col not in encoded.columns:
-                encoded[col] = 0.0
-        return encoded[expected_cols]
-    return pd.get_dummies(df, dtype=float)
-
-
-# =========================================================================
-# 5. INTERFACE STREAMLIT & ENVOI AU MODÈLE PÈRE
-# =========================================================================
 @st.cache_resource
 def _init_resources():
     inspector = HarnessInspector(
@@ -336,45 +335,58 @@ def _init_resources():
         img_size=IMG_SIZE,
     )
     obb = YOLO(str(MODEL_OBB_PATH))
-    rf_sert, rf_parent = load_rf_models()
-    return inspector, obb, rf_sert, rf_parent
+    rf_sert, global_model = load_models()
+    return inspector, obb, rf_sert, global_model
 
 
+# =========================================================================
+# 5. INTERFACE STREAMLIT & PRÉDICTION GLOBALE
+# =========================================================================
 def main() -> None:
-    st.title("Prédiction totale — Modèle Père (Random Forest)")
-    st.caption("Saisie hybride des postes, analyse de courbe ou vision, et décision globale")
+    st.title("Prédiction totale — Modèle Père (Régression Logistique)")
+    st.caption("Traçabilité opérateur par opération, contrôle hybride et verdict électrique final")
 
-    inspector_mod12, model_obb_mod3, rf_sertissage, rf_parent = _init_resources()
+    inspector_mod12, model_obb_mod3, rf_sertissage, global_model = _init_resources()
+    harness_refs = _load_harness_references()
 
-    # --- 1. Équipe & Opérateur ---
-    st.subheader("1. Équipe et opérateur")
-    c_eq1, c_eq2 = st.columns(2)
-    with c_eq1:
+    # --- 1. Contexte de production ---
+    st.subheader("1. Contexte de production")
+    c_ctx1, c_ctx2 = st.columns(2)
+    with c_ctx1:
+        harness_ref = st.selectbox("Référence faisceau (Harness_Reference_RD)", harness_refs)
+    with c_ctx2:
         shift = st.selectbox("Équipe de travail", SHIFTS)
-    with c_eq2:
-        operator_id = st.selectbox("Identifiant opérateur", OPERATORS)
 
     # --- 2. Sertissage ---
     st.subheader("2. Sertissage")
     mode_sert_label = st.selectbox(
         "Mode de contrôle du sertissage",
-        ["Saisie manuelle", "Modèle automatique (courbe)"],
+        ["Modèle automatique (courbe)", "Saisie manuelle"],
     )
-    crimping_mode = "Manual_Entry" if mode_sert_label == "Saisie manuelle" else "Auto_AI_Model"
+    crimping_mode = (
+        "Automatique_Presse" if mode_sert_label == "Modèle automatique (courbe)" else "Manuel_Operateur"
+    )
 
     courbe_vals = None
     curve_feats = {}
     proba_sert = None
 
-    if crimping_mode == "Manual_Entry":
-        choix_manuel_sert = st.radio(
-            "Résultat du sertissage manuel",
-            options=[1, 0],
-            format_func=lambda v: "1 — OK (Conforme)" if v == 1 else "0 — Non OK (Défaut)",
-            horizontal=True,
-        )
-        crimping_status = int(choix_manuel_sert)
+    if crimping_mode == "Manuel_Operateur":
+        c_s1, c_s2 = st.columns(2)
+        with c_s1:
+            op_crimping = st.selectbox("Opérateur sertissage", OPERATORS, key="op_crimp")
+        with c_s2:
+            crimping_status = int(
+                st.radio(
+                    "Résultat du sertissage manuel",
+                    options=[1, 0],
+                    format_func=lambda v: "1 — OK (Conforme)" if v == 1 else "0 — Non OK (Défaut)",
+                    horizontal=True,
+                )
+            )
     else:
+        op_crimping = "AUTO_PRESSE"
+        st.caption("Opérateur sertissage : **AUTO_PRESSE** (presse automatisée)")
         courbe_raw = st.text_area(
             "Courbe de sertissage (valeurs séparées par des virgules)",
             value="10.0, 48.2, 125.0, 260.4, 430.1, 615.8, 690.5, 640.0, 290.2, 18.0",
@@ -400,7 +412,9 @@ def main() -> None:
         ["Vision automatique (comparaison images)", "Inspection manuelle"],
     )
     assembly_vision_mode = (
-        "Auto_AI_Vision" if mode_ass_label == "Vision automatique (comparaison images)" else "Manual_Inspection"
+        "Auto_AI_Vision"
+        if mode_ass_label == "Vision automatique (comparaison images)"
+        else "Manual_Inspection"
     )
 
     img_ref_file = None
@@ -408,6 +422,8 @@ def main() -> None:
     res_assemblage = None
 
     if assembly_vision_mode == "Auto_AI_Vision":
+        op_assembly = "AUTO_VISION"
+        st.caption("Opérateur assemblage : **AUTO_VISION** (inspection par vision IA)")
         c_img1, c_img2 = st.columns(2)
         with c_img1:
             img_ref_file = st.file_uploader(
@@ -421,37 +437,44 @@ def main() -> None:
                 type=["jpg", "jpeg", "png"],
                 key="img_test_upload",
             )
-        assembly_conformity_status = None
+        final_assembly_rd_status = None
     else:
-        choix_manuel_ass = st.radio(
-            "Conformité de l'assemblage (inspection manuelle)",
-            options=[1, 0],
-            format_func=lambda v: "1 — OK (Conforme)" if v == 1 else "0 — Non OK (Non conforme)",
-            horizontal=True,
-        )
-        assembly_conformity_status = int(choix_manuel_ass)
+        c_a1, c_a2 = st.columns(2)
+        with c_a1:
+            op_assembly = st.selectbox("Opérateur assemblage", OPERATORS, key="op_ass")
+        with c_a2:
+            final_assembly_rd_status = int(
+                st.radio(
+                    "Conformité de l'assemblage (inspection manuelle)",
+                    options=[1, 0],
+                    format_func=lambda v: "1 — OK (Conforme)" if v == 1 else "0 — Non OK (Non conforme)",
+                    horizontal=True,
+                )
+            )
 
-    # --- 4. Opérations binaires (0 / 1) ---
-    st.subheader("4. Opérations de ligne (0 = Non OK, 1 = OK)")
-    b1, b2, b3, b4 = st.columns(4)
-    with b1:
-        stripping_status = st.selectbox("État du dénudage", [1, 0])
-    with b2:
-        seal_insertion_status = st.selectbox("État insertion du joint", [1, 0])
-    with b3:
-        terminal_insertion_status = st.selectbox("État insertion du contact", [1, 0])
-    with b4:
-        secondary_lock_status = st.selectbox("État verrouillage secondaire", [1, 0])
+    # --- 4. Opérations de ligne avec opérateur dédié ---
+    st.subheader("4. Opérations de ligne (Opérateur dédié & Statut : 0 = Non OK, 1 = OK)")
 
-    b5, b6, b7 = st.columns(3)
-    with b5:
-        clip_engagement_status = st.selectbox("État engagement des clips", [1, 0])
-    with b6:
-        switch_continuity_status = st.selectbox("État continuité interrupteurs", [1, 0])
-    with b7:
-        taping_conformity_status = st.selectbox("État conformité rubanage", [1, 0])
+    r1_c1, r1_c2 = st.columns(2)
+    with r1_c1:
+        op_cutting = st.selectbox("Opérateur coupe et dénudage", OPERATORS, key="op_cut")
+        cutting_stripping_status = st.selectbox("État coupe et dénudage", [1, 0], key="st_cut")
+    with r1_c2:
+        op_seal = st.selectbox("Opérateur insertion du joint", OPERATORS, key="op_seal")
+        seal_insertion_status = st.selectbox("État insertion du joint", [1, 0], key="st_seal")
 
-    # --- 5. Envoi au modèle père (Random Forest) ---
+    r2_c1, r2_c2, r2_c3 = st.columns(3)
+    with r2_c1:
+        op_housing = st.selectbox("Opérateur insertion boîtier", OPERATORS, key="op_hous")
+        housing_insertion_status = st.selectbox("État insertion boîtier", [1, 0], key="st_hous")
+    with r2_c2:
+        op_clips = st.selectbox("Opérateur clips et interrupteurs", OPERATORS, key="op_clip")
+        clips_switch_status = st.selectbox("État clips et interrupteurs", [1, 0], key="st_clip")
+    with r2_c3:
+        op_taping = st.selectbox("Opérateur rubanage", OPERATORS, key="op_tap")
+        taping_conformity_status = st.selectbox("État conformité rubanage", [1, 0], key="st_tap")
+
+    # --- 5. Envoi au modèle père ---
     st.divider()
     if st.button("Envoyer au modèle père et prédire", type="primary"):
         if assembly_vision_mode == "Auto_AI_Vision":
@@ -473,7 +496,7 @@ def main() -> None:
                     inspector_mod12=inspector_mod12,
                     model_obb_mod3=model_obb_mod3,
                 )
-            assembly_conformity_status = int(res_assemblage["assembly_conformity_status"])
+            final_assembly_rd_status = int(res_assemblage["final_assembly_rd_status"])
 
             fig, axes = plt.subplots(1, 2, figsize=(13, 5))
             axes[0].imshow(cv2.cvtColor(res_assemblage["ref_data"]["vis_obb"], cv2.COLOR_BGR2RGB))
@@ -481,57 +504,81 @@ def main() -> None:
             axes[0].axis("off")
 
             axes[1].imshow(cv2.cvtColor(res_assemblage["test_data"]["vis_obb"], cv2.COLOR_BGR2RGB))
-            axes[1].set_title(f"Faisceau réalisé — Conformité assemblage : {assembly_conformity_status}")
+            axes[1].set_title(f"Faisceau réalisé — Conformité assemblage : {final_assembly_rd_status}")
             axes[1].axis("off")
             plt.tight_layout()
             st.pyplot(fig)
             plt.close(fig)
 
-        entree_modele_pere = {
+        enregistrement_complet = {
+            "Harness_Reference_RD": harness_ref,
             "Shift": shift,
-            "Operator_ID": operator_id,
-            "Stripping_Status": int(stripping_status),
-            "Crimping_Mode": crimping_mode,
-            "Crimping_Status": int(crimping_status),
-            "Seal_Insertion_Status": int(seal_insertion_status),
-            "Terminal_Insertion_Status": int(terminal_insertion_status),
-            "Secondary_Lock_Status": int(secondary_lock_status),
-            "Assembly_Vision_Mode": assembly_vision_mode,
-            "Assembly_Conformity_Status": int(assembly_conformity_status),
-            "Clip_Engagement_Status": int(clip_engagement_status),
-            "Switch_Continuity_Status": int(switch_continuity_status),
-            "Taping_Conformity_Status": int(taping_conformity_status),
+            "Operator_Cutting": op_cutting,
+            "cutting_stripping_status": int(cutting_stripping_status),
+            "crimping_mode": crimping_mode,
+            "Operator_Crimping": op_crimping,
+            "crimping_status": int(crimping_status),
+            "Operator_Seal": op_seal,
+            "seal_insertion_status": int(seal_insertion_status),
+            "Operator_Housing": op_housing,
+            "housing_insertion_status": int(housing_insertion_status),
+            "Operator_Clips": op_clips,
+            "clips_switch_status": int(clips_switch_status),
+            "Operator_Taping": op_taping,
+            "taping_status": int(taping_conformity_status),
+            "assembly_vision_mode": assembly_vision_mode,
+            "Operator_Assembly": op_assembly,
+            "final_assembly_rd_status": int(final_assembly_rd_status),
         }
 
-        if curve_feats:
-            entree_modele_pere.update(curve_feats)
-        if res_assemblage is not None:
-            entree_modele_pere.update(res_assemblage["metrics"])
+        colonnes_modele = [
+            "Harness_Reference_RD",
+            "Shift",
+            "crimping_mode",
+            "assembly_vision_mode",
+            "cutting_stripping_status",
+            "crimping_status",
+            "seal_insertion_status",
+            "housing_insertion_status",
+            "clips_switch_status",
+            "taping_status",
+            "final_assembly_rd_status",
+        ]
+        X_pere = pd.DataFrame([{k: enregistrement_complet[k] for k in colonnes_modele}])
 
-        X_pere = build_parent_feature_row(entree_modele_pere, rf_parent)
+        if global_model is not None and hasattr(global_model, "classes_"):
+            # Alignement automatique avec les colonnes exactes attendues par le pipeline entraîné
+            if hasattr(global_model, "feature_names_in_"):
+                expected_cols = list(global_model.feature_names_in_)
+                for col in expected_cols:
+                    if col not in X_pere.columns:
+                        X_pere[col] = enregistrement_complet.get(col, "UNKNOWN")
+                X_pere = X_pere[expected_cols]
 
-        if hasattr(rf_parent, "classes_"):
-            pred_pere = int(rf_parent.predict(X_pere)[0])
-            proba_ok = float(rf_parent.predict_proba(X_pere)[0][1])
+            pred_pere = int(global_model.predict(X_pere)[0])
+            proba_ok = float(global_model.predict_proba(X_pere)[0][1])
         else:
-            tous_ok = all(
-                v == 1
-                for k, v in entree_modele_pere.items()
-                if k.endswith("_Status")
+            st.warning(
+                f"Modèle `{GLOBAL_MODEL_PATH.name}` introuvable. Utilisation d'une règle de secours."
             )
+            tous_ok = all(enregistrement_complet[c] == 1 for c in colonnes_modele[4:])
             pred_pere = 1 if tous_ok else 0
-            proba_ok = 0.96 if pred_pere == 1 else 0.04
+            proba_ok = 0.97 if pred_pere == 1 else 0.05
 
         verdict_texte = "CONFORME (1)" if pred_pere == 1 else "NON CONFORME / REBUT (0)"
 
         st.subheader("Rapport de sortie — Modèle Père")
         if pred_pere == 1:
-            st.success(f"Résultat prédit par le modèle père : **{verdict_texte}** — Probabilité conformité : **{proba_ok*100:.2f}%**")
+            st.success(
+                f"Résultat prédit : **{verdict_texte}** — Probabilité conformité : **{proba_ok*100:.2f}%**"
+            )
         else:
-            st.error(f"Résultat prédit par le modèle père : **{verdict_texte}** — Probabilité conformité : **{proba_ok*100:.2f}%**")
+            st.error(
+                f"Résultat prédit : **{verdict_texte}** — Probabilité conformité : **{proba_ok*100:.2f}%**"
+            )
 
-        st.markdown("**Données transmises au modèle père :**")
-        st.dataframe(pd.DataFrame([entree_modele_pere]), width="stretch", hide_index=True)
+        st.markdown("**Fiche de traçabilité complète (opérateurs et statuts par poste) :**")
+        st.dataframe(pd.DataFrame([enregistrement_complet]), width="stretch", hide_index=True)
 
         if res_assemblage and res_assemblage["defauts"]:
             st.markdown("**Écarts d'assemblage détectés :**")
