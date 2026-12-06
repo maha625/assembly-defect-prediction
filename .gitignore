@@ -1,0 +1,22 @@
+# Environnement virtuel
+.venv/
+venv/
+ENV/
+
+# Caches Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Fichiers systeme et editeurs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Artefacts generes localement (decommenter si non souhaites dans Git)
+# artifacts/tables/*.csv
+# artifacts/tables/*.json
+# Le modèle (models/) et les tables sont versionnés volontairement

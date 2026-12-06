@@ -1,0 +1,20 @@
+feature,importance,importance_std,importance_share,label,family,model
+Control_Type_P1,0.02619107317883266,0.00892898642619857,0.3164433952985172,Contrôle P1,Contrôles,random_forest
+Shift,0.016654021367841353,0.008826857768692372,0.2012156978459735,Équipe (shift),Équipe,random_forest
+Poka_Yoke_Active,0.016624714666701335,0.010457393601921001,0.20086161109471962,Poka-yoke actif,Contrôles,random_forest
+Hours_Into_Shift,0.008253418301057924,0.0023290988894696146,0.09971869774761534,Heure dans le shift,Équipe,random_forest
+P1_Check_Result,0.003714787184505175,0.0020765034504674406,0.044882462870069764,Résultat P1,Contrôles,random_forest
+Length_Tolerance_Pct,0.0030599452290317906,0.0019286926007648824,0.03697059112815919,Tolérance de longueur,Machine & usure,random_forest
+Wait_P2_P3_min,0.002757434947264159,0.0023293695722278176,0.033315628995770265,Attente P2→P3,Attentes,random_forest
+Control_Type_P2,0.0016411752638416544,0.001244538142122634,0.01982885807022666,Contrôle P2,Contrôles,random_forest
+Operator_Experience_Months,0.0014669632070648197,0.003057091924549812,0.017724009048883244,Expérience opérateur,Équipe,random_forest
+Crimp_Machine_Lifetime_Hours,0.0013041482007313144,0.006061549507199495,0.015756860430805108,Âge machine de sertissage,Machine & usure,random_forest
+Control_Type_P3,0.0006020898934212315,0.004577296071823055,0.007274515589652089,Contrôle P3,Contrôles,random_forest
+Station_Sub_ID,0.000188214147321486,0.0005604995921830811,0.0022740238024977683,Poste sous-assemblage,Machine & usure,random_forest
+Hours_Since_Maintenance,0.00018300406711875273,0.0018294494587169188,0.0022110750467185295,Heures depuis maintenance,Machine & usure,random_forest
+P2_Check_Result,0.00012601881490206245,0.0006693436396730413,0.0015225730303916238,Résultat P2,Contrôles,random_forest
+Crimping_Mode,0.0,0.004800351279568171,0.0,Mode de sertissage,Machine & usure,random_forest
+Wait_P1_P2_min,0.0,0.001451890894225684,0.0,Attente P1→P2,Attentes,random_forest
+Station_P1_ID,0.0,0.0015968782939261028,0.0,Poste P1,Machine & usure,random_forest
+Wait_P1_P3_min,0.0,0.0003197023458020493,0.0,Attente P1→P3 (sans P2),Attentes,random_forest
+P3_Check_Result,0.0,0.0003561773171034344,0.0,Résultat P3,Contrôles,random_forest

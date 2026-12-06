@@ -1,0 +1,18 @@
+{
+  "n_failed_final": 531,
+  "n_escaped": 429,
+  "escape_share_of_failures": 0.807909604519774,
+  "n_harnesses": 10000,
+  "n_tested": 9768,
+  "n_reach_p2": 7639,
+  "n_reach_p3": 9843,
+  "n_skip_p2": 2253,
+  "skip_p2_share_of_reach_p3": 0.22889362999085644,
+  "n_scrap_inline": 232,
+  "final_reject_rate_tested": 0.05436117936117936,
+  "p1_observed_nok_rate": 0.1245,
+  "p2_observed_nok_rate": 0.07356983898416022,
+  "p3_observed_nok_rate": 0.06877984354363507,
+  "apparent_leak_rate_mean": 0.05746155813699242,
+  "active_model": "random_forest"
+}

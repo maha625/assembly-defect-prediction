@@ -1,0 +1,42 @@
+{
+  "model": "random_forest",
+  "roc_auc_test": 0.6833508630823485,
+  "pr_auc_test": 0.11815246546092065,
+  "base_rate": 0.05436117936117936,
+  "cv_roc_auc": 0.6641960015863018,
+  "cv_rep_auc_mean": 0.6662788311041491,
+  "cv_rep_auc_std": 0.02579885217192398,
+  "baseline_logreg_auc": 0.6755934442637501,
+  "top_decile_capture": 0.2706766917293233,
+  "n_train": 7326,
+  "n_test": 2442,
+  "best_params": {
+    "n_estimators": 200,
+    "min_samples_leaf": 100,
+    "max_features": "sqrt",
+    "max_depth": 4
+  },
+  "features": [
+    "Shift",
+    "Operator_Experience_Months",
+    "Hours_Into_Shift",
+    "Hours_Since_Maintenance",
+    "Crimp_Machine_Lifetime_Hours",
+    "Length_Tolerance_Pct",
+    "Crimping_Mode",
+    "Station_P1_ID",
+    "Station_Sub_ID",
+    "Wait_P1_P2_min",
+    "Wait_P2_P3_min",
+    "Wait_P1_P3_min",
+    "Control_Type_P1",
+    "Control_Type_P2",
+    "Control_Type_P3",
+    "Poka_Yoke_Active",
+    "P1_Check_Result",
+    "P2_Check_Result",
+    "P3_Check_Result"
+  ],
+  "sklearn_version": "1.9.1",
+  "trained_at": "2026-12-02 16:58 UTC"
+}
