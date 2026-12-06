@@ -19,7 +19,14 @@ ROOT = Path(__file__).resolve().parent.parent
 st.set_page_config(page_title="Pilotage Qualité — Ligne d'assemblage", page_icon="🔧", layout="wide")
 theme.inject_css()
 
-PAGES = ["Vue d'ensemble", "Propagation", "Facteurs", "Barrières", "What-if"]
+PAGES = [
+    "Vue d'ensemble",
+    "Propagation",
+    "Facteurs",
+    "Barrières",
+    "What-if",
+    "Prédiction totale",
+]
 PLOT_CFG = {"displayModeBar": False}
 
 
@@ -213,19 +220,28 @@ def page_whatif(df: pd.DataFrame, model) -> None:
 
 # --------------------------------------------------------------------------- #
 def main() -> None:
+    with st.sidebar:
+        st.markdown("### 🔧 Pilotage Qualité")
+        st.markdown('<div class="sb-title">Navigation</div>', unsafe_allow_html=True)
+        page = st.radio("Navigation", PAGES, label_visibility="collapsed")
+        st.divider()
+        if page == "Prédiction totale":
+            st.caption("Modèles : qualité globale, sertissage et vision")
+        else:
+            st.caption("Modèle : Random Forest")
+
+    if page == "Prédiction totale":
+        import prediction_total
+
+        prediction_total.main()
+        return
+
     T = load_tables()
     if not T["kpis"]:
         st.error("Aucune table trouvée. Lancez d'abord `python src/run_pipeline.py` puis relancez l'application.")
         st.stop()
     df = load_tested()
     model = get_model()
-
-    with st.sidebar:
-        st.markdown("### 🔧 Pilotage Qualité")
-        st.markdown('<div class="sb-title">Navigation</div>', unsafe_allow_html=True)
-        page = st.radio("Navigation", PAGES, label_visibility="collapsed")
-        st.divider()
-        st.caption("Modèle : Random Forest")
 
     if page == "Vue d'ensemble":
         page_overview(T, df, model)
