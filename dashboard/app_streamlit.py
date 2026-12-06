@@ -26,6 +26,7 @@ PAGES = [
     "Barrières",
     "What-if",
     "Prédiction totale",
+    "Diagnostic lot",
 ]
 PLOT_CFG = {"displayModeBar": False}
 
@@ -84,7 +85,7 @@ def render_kpis(k: dict) -> None:
         theme.kpi_card("Défauts P1", pct(k.get("p1_observed_nok_rate")), "NOK observés à la phase 1", theme.BLUE)
     with c[2]:
         theme.kpi_card("Fuite estimée", pct(k.get("escape_share_of_failures")),
-                       "des rebuts finaux n'avaient déclenché aucune alerte en ligne",theme.VIOLET)
+                       "des rebuts finaux n'avaient déclenché aucune alerte en ligne", theme.VIOLET)
     with c[3]:
         theme.kpi_card("Défauts échappés", f"{k.get('n_escaped', 0):,}".replace(",", " "),
                        "rebuts finaux avec P1, P2 et P3 tous OK", theme.BLUE_LIGHT)
@@ -227,6 +228,8 @@ def main() -> None:
         st.divider()
         if page == "Prédiction totale":
             st.caption("Modèles : qualité globale, sertissage et vision")
+        elif page == "Diagnostic lot":
+            st.caption("Modèle : Attention Deep Sets (multi-source)")
         else:
             st.caption("Modèle : Random Forest")
 
@@ -234,6 +237,12 @@ def main() -> None:
         import prediction_total
 
         prediction_total.main()
+        return
+
+    if page == "Diagnostic lot":
+        import diagnostic_lot
+
+        diagnostic_lot.main()
         return
 
     T = load_tables()
