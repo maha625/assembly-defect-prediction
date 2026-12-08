@@ -25,7 +25,7 @@ PAGES = [
     "Facteurs",
     "Barrières",
     "What-if",
-    "Prédiction totale",
+    "Évaluation qualité",
     "Diagnostic lot",
 ]
 PLOT_CFG = {"displayModeBar": False}
@@ -222,18 +222,18 @@ def page_whatif(df: pd.DataFrame, model) -> None:
 # --------------------------------------------------------------------------- #
 def main() -> None:
     with st.sidebar:
-        st.markdown("### 🔧 Pilotage Qualité")
+        st.markdown('<div class="sb-brand">🔧 Pilotage Qualité</div>', unsafe_allow_html=True)
         st.markdown('<div class="sb-title">Navigation</div>', unsafe_allow_html=True)
         page = st.radio("Navigation", PAGES, label_visibility="collapsed")
         st.divider()
-        if page == "Prédiction totale":
-            st.caption("Modèles : qualité globale, sertissage et vision")
+        if page == "Évaluation qualité":
+            st.caption("Modèles : Régression Logistique , Random Forest , YOLOv8")
         elif page == "Diagnostic lot":
-            st.caption("Modèle : Attention Deep Sets (multi-source)")
+            st.caption("Modèle : Deep Sets ")
         else:
             st.caption("Modèle : Random Forest")
 
-    if page == "Prédiction totale":
+    if page == "Évaluation qualité":
         import prediction_total
 
         prediction_total.main()

@@ -23,6 +23,10 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 
 /* Sidebar */
 [data-testid="stSidebar"] {{ background: #ffffff; border-right: 1px solid {GRID}; }}
+[data-testid="stSidebar"] .sb-brand {{
+    font-size: 1.4rem; font-weight: 700; line-height: 1.15;
+    color: {NAVY}; margin: 0 0 1rem;
+}}
 [data-testid="stSidebar"] .sb-title {{
     font-size: 0.72rem; font-weight: 600; letter-spacing: .08em;
     text-transform: uppercase; color: {SLATE}; margin: .2rem 0 .4rem;
@@ -37,7 +41,10 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 [data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {{ display: none; }}
 
 /* Titres */
-.page-title {{ font-size: 1.55rem; font-weight: 700; color: {NAVY}; margin: 0; }}
+.page-title {{ font-size: 2.6rem !important; font-weight: 700; color: {NAVY}; margin: 0; }}
+section.main [data-testid="stHeading"] h1 {{
+    font-size: 3rem; line-height: 1.15;
+}}
 .page-sub {{ color: {SLATE}; font-size: .92rem; margin: .15rem 0 1.2rem; }}
 .card-title {{ font-size: .98rem; font-weight: 600; color: {NAVY}; margin-bottom: .1rem; }}
 .card-sub {{ font-size: .78rem; color: {SLATE}; margin-bottom: .4rem; }}

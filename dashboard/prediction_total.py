@@ -677,7 +677,7 @@ def prepare_global_model_input(
 def main() -> None:
 
     st.title(
-        "Prédiction totale — Modèle Père (Régression Logistique)"
+        "Évaluation qualité"
     )
 
     st.caption(

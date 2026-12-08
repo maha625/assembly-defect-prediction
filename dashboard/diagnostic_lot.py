@@ -382,7 +382,7 @@ def build_excel_report(df_results: pd.DataFrame, df_input: pd.DataFrame, thresho
 
 
 def main() -> None:
-    st.title("Diagnostic Multi-Source par Lot (Deep Sets)")
+    st.title("Diagnostic qualité du lot")
     st.caption(
         "Importez un fichier CSV d'événements de production pour identifier les sources d'erreurs "
         "(Machines, Opérateurs, Capteurs, Inspecteurs) responsables des défauts d'un lot."
