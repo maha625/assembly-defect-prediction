@@ -202,5 +202,5 @@ streamlit run dashboard/app_streamlit.py
 ```
 
 > **Important :** Lancez la commande depuis la racine du projet pour que le thème personnalisé (`.streamlit/config.toml`) soit correctement chargé par Streamlit.
-> L'application s'ouvrira automatiquement sur \*\*http://localhost:8501\*\*.
+> L'application s'ouvrira automatiquement sur http://localhost:8501.
 
