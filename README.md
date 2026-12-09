@@ -2,7 +2,7 @@
 
 Tableau de bord Streamlit avancé et pipeline de modélisation multi-niveaux pour piloter, inspecter et prédire la qualité sur une ligne d'assemblage de faisceaux électriques automobiles (phases **P1 → P2 → P3 → Test électrique final**).
 
-> \*\*Note sur le routage de production :\*\* Les faisceaux produits par sertissage automatique peuvent sauter la phase P2 (`P1 → P3`).
+> **Note sur le routage de production :** Les faisceaux produits par sertissage automatique peuvent sauter la phase P2 (`P1 → P3`).
 
 \---
 
