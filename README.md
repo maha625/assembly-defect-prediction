@@ -198,9 +198,9 @@ Cette commande recalcule les tables statistiques (`artifacts/tables/`) et réent
 ### 3\. Lancer le tableau de bord Streamlit
 
 ```bash
-streamlit run dashboard/app\_streamlit.py
+streamlit run dashboard/app_streamlit.py
 ```
 
-> \*\*Important :\*\* Lancez la commande depuis la racine du projet pour que le thème personnalisé (`.streamlit/config.toml`) soit correctement chargé par Streamlit.
+> **Important :** Lancez la commande depuis la racine du projet pour que le thème personnalisé (`.streamlit/config.toml`) soit correctement chargé par Streamlit.
 > L'application s'ouvrira automatiquement sur \*\*http://localhost:8501\*\*.
 
